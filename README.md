@@ -1,80 +1,100 @@
-# ARTI 503 Project Stage 3: parallel implementation and analysis (Group 4)
+# Parallel model training for Saudi real-estate prices
 
-Parallel Training and Hyperparameter Search for Saudi Real-Estate Price Prediction.
-Imam Abdulrahman Bin Faisal University, College of Computer Science and Information Technology.
-Course: ARTI 503 Parallel Computer Architecture and Programming. Instructor: Dr Yasir Alguwaifli.
+This is the code for our ARTI 503 (Parallel Computer Architecture and Programming) project at
+Imam Abdulrahman Bin Faisal University. We're Group 4, and our instructor is Dr Yasir Alguwaifli.
 
-## What is in this folder
+We started with a machine-learning pipeline that predicts real-estate prices from the Ministry of
+Justice transaction records. It worked, but it was slow: the hyperparameter search and the model
+training took most of the run, all on a single core. In this stage we rebuilt it to spread that
+work across all the cores of a normal computer, then measured how much faster it got and what
+held it back.
 
-| File | What it is | Written in |
+The short version: on an Apple M5 Pro the whole pipeline runs about **5x faster** with 16 workers,
+and about **2.7x faster** on an AMD Ryzen 7 3700X with 8. Every one of the 480 parallel runs gave
+exactly the same answer as the original sequential code. The full story is in our Stage 3 paper.
+
+## How we made it parallel
+
+The trick is that most of the work is lots of small, independent jobs:
+
+- 5 linear-regression folds
+- 50 decision-tree fits (10 settings, 5 folds each)
+- 18 K-Means fits (k from 2 to 10, two starting points each)
+
+So each of those 73 fits becomes its own task, and a pool of worker processes picks them up.
+
+- **One copy of the data.** Instead of sending the data to every worker, we put it in shared
+  memory once and let all the workers read it in place.
+- **Nothing shared to fight over.** Workers only send their results back, and the main process
+  adds them up at the end. Since no worker ever writes to shared data, the race conditions we ran
+  into in Assignment 2 simply can't happen here.
+- **Longest jobs first.** Tasks are handed out one at a time, starting with the slowest ones, so
+  no worker is left with a big job at the very end.
+- **Start early.** The workers start up while the main process is still loading and cleaning the
+  data, so their start-up time is mostly hidden.
+
+Loading and cleaning the data is still sequential, and it's the same Stage 1 code as before.
+That part ends up being the main limit on the speed-up.
+
+## What's in here
+
+| File or folder | What it is | From |
 |---|---|---|
-| `bench_sequential.py` | The sequential pipeline: load, clean, IQR filter, GASTAT join, features, linear regression, decision-tree search, K-Means. This is the baseline of every speed-up. | Stage 1, unchanged |
-| `common.py` | Thread pinning (one thread per process), the 10 tree configurations, machine description. | Assignment 2, unchanged |
-| `race_kmeans.py` | Data-parallel K-Means update step in race, lock, atomic-style and reduction versions. | Assignment 2, unchanged |
-| `race_tree_search.py` | Decision-tree search in race, lock, atomic-style and reduction versions (pool with pickled data). | Assignment 2, unchanged |
-| `parallel_pipeline.py` | **The Stage 3 parallel pipeline**: the three model stages as 73 tasks on one pool of worker processes, with shared memory, a dynamic queue and reduction in the parent. | Stage 3 |
-| `run_stage3.py` | **The Stage 3 experiments**: input sizes x worker counts x repeats, with a correctness check on every parallel run. | Stage 3 |
-| `make_figures.py` | Tables and figures of the paper from the results CSV. | Stage 3 |
-| `data/` | Seven quarterly files of the Ministry of Justice real-estate transactions (Q1 of 2020 to 2026), from the Saudi Open Data Portal. | Stage 1 |
-| `results/` | Raw results of the runs used in the paper: `Faris_Alherf__*` from the Apple M5 Pro (ARM64) and `Mansor_Ibrahim_Alhumaid__*` from the AMD Ryzen 7 3700X (x86-64). `*_s3_startup.csv` is the start-up comparison, repeated on its own with `run_stage3.py --startup-only`. | Stage 3 |
-| `results_first_run/` | An earlier run with back-to-back repeats, kept only to show why the repeats are now interleaved. Not used for the results. | Stage 3 |
-| `figures/` | Tables (CSV) and figures made by `make_figures.py` for the Apple M5 Pro (ARM64), and `fig_machines.png`, the comparison of the two machines. | Stage 3 |
-| `figures_ryzen/` | The same tables and figures for the AMD Ryzen 7 3700X (x86-64, Windows 11). | Stage 3 |
+| `bench_sequential.py` | The original sequential pipeline (load, clean, IQR filter, GASTAT join, features, linear regression, decision-tree search, K-Means). Every speed-up is measured against this. | Stage 1, unchanged |
+| `common.py` | Shared helpers: one thread per process, the 10 tree settings, and a description of the machine. | Assignment 2, unchanged |
+| `race_kmeans.py` | The parallel K-Means step from Assignment 2, in race, lock, atomic-style and reduction versions. | Assignment 2, unchanged |
+| `race_tree_search.py` | The parallel tree search from Assignment 2, in the same four versions. | Assignment 2, unchanged |
+| `parallel_pipeline.py` | **The new parallel pipeline** described above. | Stage 3 |
+| `run_stage3.py` | **Runs all the experiments**: different input sizes and worker counts, repeated, with a correctness check after every parallel run. | Stage 3 |
+| `make_figures.py` | Turns the results into the tables and figures in the paper. | Stage 3 |
+| `data/` | Seven quarters of Ministry of Justice transactions (Q1 2020 to Q1 2026), from the Saudi Open Data Portal. | Stage 1 |
+| `results/` | The raw results behind the paper: `Faris_Alherf__*` from the Apple M5 Pro (ARM64), and `Mansor_Ibrahim_Alhumaid__*` from the AMD Ryzen 7 3700X (x86-64). `*_s3_startup.csv` is the start-up test, which you can rerun with `run_stage3.py --startup-only`. | Stage 3 |
+| `results_first_run/` | Our first full run. The timings were thrown off by slow spells on the Mac, so we didn't use it, but we kept it to show why we changed how the repeats are run. | Stage 3 |
+| `figures/` | Tables and figures for the Apple M5 Pro, plus `fig_machines.png` comparing the two machines. | Stage 3 |
+| `figures_ryzen/` | The same tables and figures for the AMD Ryzen 7 3700X (Windows 11). | Stage 3 |
 
-## Run it
+## Running it yourself
 
-One click: `RUN_STAGE3.bat` (Windows) or `RUN_STAGE3_for_macos.command` (macOS, Linux).
+The easiest way is to double-click `RUN_STAGE3.bat` on Windows, or `RUN_STAGE3_for_macos.command`
+on macOS or Linux.
 
-By hand:
+Or from a terminal:
 
 ```
 pip install -r requirements.txt
 python run_stage3.py --member "Your Name"            # full run, about 20 to 60 minutes
-python run_stage3.py --member "Your Name" --quick    # short check, about 2 minutes
-python parallel_pipeline.py -p 8                     # one sequential and one parallel run
+python run_stage3.py --member "Your Name" --quick    # quick check, about 2 minutes
+python parallel_pipeline.py -p 8                     # one sequential run and one parallel run
 python make_figures.py --runs results/Your_Name__s3_runs.csv --out figures
 ```
 
-The figures and tables of the paper:
+You'll need Python 3.9 or newer. The full run stops on its own after 90 minutes at most. For fair
+timings, keep laptops plugged in and leave the computer alone while it runs.
+
+When it finishes, you'll find three files in `results/`:
+
+- `<Name>__s3_runs.csv`: one row per run, with the time of every stage, the start-up time, and whether the answer was correct.
+- `<Name>__s3_system.json`: your processor, cores, memory, operating system and library versions.
+- `S3_report_<Name>.txt`: a summary table, ending in `RESULT: PASS` if every parallel run matched the sequential one.
+
+To rebuild the exact figures and tables in our paper:
 
 ```
 python make_figures.py --runs results/Faris_Alherf__s3_runs.csv results/Mansor_Ibrahim_Alhumaid__s3_runs.csv --startup results/Faris_Alherf__s3_startup.csv --out figures
 python make_figures.py --runs results/Mansor_Ibrahim_Alhumaid__s3_runs.csv --out figures_ryzen
 ```
 
-Python 3.9 or newer. The run stops by itself after 90 minutes at most. Keep laptops plugged in
-and do not use the computer while it runs.
+## The experiments
 
-The run writes three files to `results/`:
-
-- `<Name>__s3_runs.csv`: one row per run (time of every stage, start-up, correctness).
-- `<Name>__s3_system.json`: processor, cores, memory, operating system, library versions.
-- `S3_report_<Name>.txt`: summary table and `RESULT: PASS` if every parallel run gave the sequential answer.
-
-## What the experiments are
-
-| Id | Experiment | Sizes | Workers |
+| Id | What we tested | Input sizes | Workers |
 |---|---|---|---|
-| E1 | Whole pipeline, sequential against parallel | 1, 2, 4 and 7 files | 1, 2, 4, 8, 16 |
-| E1b | Full size with one design choice changed: workers started after data preparation; tasks in configuration order | 7 files | 8 and the largest count |
-| E2 | Data-parallel K-Means update step (Assignment 2 reduction kernel) | 1, 2, 4 and 7 files | 1, 2, 4, 8, 16 |
-| E3 | Worker start-up of the Assignment 2 pool (data pickled to every worker) | 7 files | 2, 4, 8, 16 |
+| E1 | The whole pipeline, sequential against parallel | 1, 2, 4 and 7 files | 1, 2, 4, 8, 16 |
+| E1b | The full input with one design choice switched off: workers started after loading the data, or tasks in their original order | 7 files | 8 and the largest count |
+| E2 | The parallel K-Means step on its own (the reduction version from Assignment 2) | 1, 2, 4 and 7 files | 1, 2, 4, 8, 16 |
+| E3 | How long the Assignment 2 pool takes to start when the data is copied to every worker | 7 files | 2, 4, 8, 16 |
 
-Five repeats each, in interleaved rounds (one round runs every configuration once); the paper
-reports the median. A short fixed single-thread probe is timed before every pipeline run and stored
-with it, so runs made while the machine was slow can be recognised. Worker counts above the number of logical CPUs
-are skipped.
-
-## How the parallel version works
-
-- **Task division.** 5 linear-regression folds, 50 tree fits (10 configurations x 5 folds) and
-  18 K-Means fits (k = 2..10, 2 initialisations) are independent, so each is one task.
-- **Data partitioning.** The data is not split. The four model matrices are written once into
-  `multiprocessing.shared_memory` blocks and every worker reads them in place (read-only).
-- **Synchronisation.** None is needed during the computation. Workers return their result
-  through the pool's result queue and only the parent combines them (reduction). No worker
-  writes a shared variable, so the race conditions of Assignment 2 cannot occur.
-- **Scheduling.** A shared queue hands out one task at a time, longest tasks first.
-- **Start-up.** One pool for the whole run, started while the parent prepares the data.
-
-The data preparation stays sequential and is the same Stage 1 code.
+Each setup runs five times and the paper reports the median. The repeats are interleaved, so one
+round runs every setup once before the next round starts. That way a slow moment on the computer
+doesn't hit just one setup. We also time a short single-thread test before every pipeline run, so
+runs made while the machine was slow are easy to spot. Worker counts above the number of logical
+CPUs are skipped.

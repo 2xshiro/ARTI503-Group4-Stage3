@@ -1,5 +1,6 @@
-First full Stage 3 run on the Apple M5 Pro (3 repeats of every configuration, run back to back).
-All 144 parallel runs were correct, but the timings were disturbed by slow spells of the machine
-(see Section 5.3 of the paper), so this run is NOT used for the results. It is kept only to show
-why the final protocol runs the repeats in interleaved rounds. The results used in the paper are
-in the "results" folder.
+This was our first full Stage 3 run on the Apple M5 Pro, with three repeats of every setup run
+back to back. All 144 parallel runs gave the right answer, but the timings were thrown off by
+slow spells on the Mac (Section 5.3 of the paper explains what happened).
+
+Because of that, we didn't use this run for any results. We kept it to show why the final
+runs interleave the repeats instead. The results in the paper come from the "results" folder.
