@@ -1,0 +1,28 @@
+{
+ "python": "3.12.7",
+ "numpy": "2.3.5",
+ "os": "Windows 11",
+ "logical_cpus": 16,
+ "cpu_model": "AMD Ryzen 7 3700X 8-Core Processor",
+ "sklearn": "1.9.1",
+ "physical_cores": 8,
+ "ram_gb": 15.9,
+ "max_clock_mhz": 3600,
+ "member": "Mansor Ibrahim Alhumaid",
+ "date": "2026-12-18T10:54:24",
+ "procs": [
+  1,
+  2,
+  4,
+  8,
+  16
+ ],
+ "repeats": 5,
+ "sizes": [
+  1,
+  2,
+  4,
+  7
+ ],
+ "quick": false
+}

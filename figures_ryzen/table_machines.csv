@@ -1,0 +1,2 @@
+member,cpu,sequential_s,p4_s,p4_speedup,p4_models_speedup,p8_s,p8_speedup,p8_models_speedup,p16_s,p16_speedup,p16_models_speedup,correct
+Mansor Ibrahim Alhumaid,AMD Ryzen 7 3700X 8-Core Processor,38.31,17.81,2.15,2.87,14.09,2.72,4.47,14.99,2.55,4.98,240/240

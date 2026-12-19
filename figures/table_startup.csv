@@ -1,0 +1,5 @@
+workers,a2_startup_s,a2_search_s,a2_startup_plus_search_s,a2_speedup_with_startup,s3_pool_startup_s,s3_startup_wait_s,s3_share_s,s3_search_s,s3_speedup_with_startup
+2,1.30,7.41,8.67,1.62,0.67,0.00,0.014,7.66,1.83
+4,2.61,4.04,6.65,2.11,0.74,0.00,0.014,3.93,3.58
+8,5.10,2.30,7.40,1.90,0.80,0.00,0.016,2.12,6.62
+16,9.85,1.41,11.25,1.25,0.99,0.00,0.013,1.23,11.46

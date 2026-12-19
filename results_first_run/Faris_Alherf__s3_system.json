@@ -1,0 +1,28 @@
+{
+ "python": "3.12.16",
+ "numpy": "2.5.5",
+ "os": "macOS 27.2",
+ "logical_cpus": 18,
+ "cpu_model": "Apple M5 Pro",
+ "sklearn": "1.10.0",
+ "physical_cores": 18,
+ "ram_gb": 48.0,
+ "core_types": "6 performance + 12 efficiency",
+ "member": "Faris Alherf",
+ "date": "2026-12-13T22:15:58",
+ "procs": [
+  1,
+  2,
+  4,
+  8,
+  16
+ ],
+ "repeats": 3,
+ "sizes": [
+  1,
+  2,
+  4,
+  7
+ ],
+ "quick": false
+}

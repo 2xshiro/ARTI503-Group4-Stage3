@@ -1,0 +1,7 @@
+workers,variant,total_s_median,total_s_min,total_s_max,prep_s,dtree_s,kmeans_s,startup_wait_s,correct
+8,Stage 3 design: overlapped start and longest first,14.09,13.08,14.49,6.89,4.66,1.84,0.00,5/5
+8,workers started after data preparation,16.52,16.44,17.74,5.92,4.90,2.01,3.12,5/5
+8,tasks in configuration order,14.77,14.69,16.31,7.00,5.15,1.98,0.00,5/5
+16,Stage 3 design: overlapped start and longest first,14.99,14.36,15.40,8.16,3.84,2.11,0.00,5/5
+16,workers started after data preparation,17.04,16.98,18.17,5.90,3.95,2.20,4.45,5/5
+16,tasks in configuration order,15.52,15.25,16.00,8.39,4.27,2.20,0.00,5/5
